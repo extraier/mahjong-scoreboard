@@ -45,14 +45,14 @@ function selectVisionProvider(): VisionProvider {
  * subscription state will replace the second branch in a later commit.
  */
 function makeIsPremiumClosure() {
-  return async (uid: string, email?: string | null): Promise<{
+  return async (uid: string, email?: string | null, emailVerified?: boolean | null): Promise<{
     isPremium: boolean;
     canUseAi: boolean;
     remainingAiUses: number | null;
   }> => {
     // Pass the email through: the env-driven allowlist matches on the
     // email suffix, so dropping it would silently skip the allowlist.
-    return computeEntitlementSummary({ uid, email: email ?? null });
+    return computeEntitlementSummary({ uid, email: email ?? null, emailVerified: emailVerified ?? null });
   };
 }
 

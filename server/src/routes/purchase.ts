@@ -31,7 +31,7 @@ import { ApiError } from '../errors.js';
 import { requireAuth } from '../auth/middleware.js';
 import { config } from '../config.js';
 import { log } from '../log.js';
-import { grantEntitlement } from '../services/entitlements.js';
+import { claimPurchaseToken, grantEntitlement } from '../services/entitlements.js';
 import { verifyPlayPurchase } from '../services/playPurchases.js';
 
 export const purchaseRouter = Router();
@@ -70,6 +70,12 @@ purchaseRouter.post('/purchase/verify', async (req, res, next) => {
 
     if (!result.verified) {
       throw new ApiError('BAD_REQUEST', `購買未確認：${result.reason}`);
+    }
+
+    // One receipt, one account: refuse a token already redeemed elsewhere.
+    const claim = await claimPurchaseToken(req.auth.uid, purchaseToken, result.productId);
+    if (claim === 'taken') {
+      throw new ApiError('FORBIDDEN', '呢張購買單據已經用喺另一個帳戶');
     }
 
     await grantEntitlement({

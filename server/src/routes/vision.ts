@@ -46,7 +46,7 @@ export interface VisionRouterDeps {
   /** Selected provider (stub or minimax). Boot-time decision. */
   provider: VisionProvider;
   /** Reads the user's current entitlement state. Pre-quota check. */
-  isPremium: (uid: string, email?: string | null) => Promise<{
+  isPremium: (uid: string, email?: string | null, emailVerified?: boolean | null) => Promise<{
     isPremium: boolean;
     canUseAi: boolean;
     /** null = unlimited (lifetime plan). */
@@ -73,7 +73,7 @@ export function createVisionRouter(deps: VisionRouterDeps): Router {
       const uid = req.auth.uid;
 
       // Step 2: entitlement gate
-      const ent = await deps.isPremium(uid, req.auth.email ?? null);
+      const ent = await deps.isPremium(uid, req.auth.email ?? null, req.auth.emailVerified ?? null);
       if (!ent.isPremium) {
         throw new ApiError('AI_PREMIUM_REQUIRED', 'AI 識別需要 PRO 會員');
       }
@@ -181,7 +181,7 @@ export function createVisionRouter(deps: VisionRouterDeps): Router {
       const uid = req.auth.uid;
 
       // Premium gate — free users don't have an AI call history to correct.
-      const ent = await deps.isPremium(uid, req.auth.email ?? null);
+      const ent = await deps.isPremium(uid, req.auth.email ?? null, req.auth.emailVerified ?? null);
       if (!ent.isPremium) {
         throw new ApiError('AI_PREMIUM_REQUIRED', '校正 AI 識別結果需要 PRO 會員');
       }

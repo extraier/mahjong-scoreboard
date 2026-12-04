@@ -30,6 +30,7 @@ meRouter.get('/me/entitlements', async (req, res, next) => {
     const entitlements = await computeEntitlements({
       uid: req.auth.uid,
       email: req.auth.email ?? null,
+      emailVerified: req.auth.emailVerified ?? null,
     });
     res.status(200).json(entitlements);
   } catch (e) {

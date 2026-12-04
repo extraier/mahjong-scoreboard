@@ -39,15 +39,22 @@ describe('entitlements', () => {
   it('email in FREE_PREMIUM_TESTING_EMAIL_SUFFIXES → isPremium=true', async () => {
     process.env.FREE_PREMIUM_TESTING_EMAIL_SUFFIXES = '@comparetiger.com,@beta.local';
     const { isFreePremiumTestingAccount } = await freshEntitlements();
-    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'alice@comparetiger.com' })).toBe(true);
-    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'bob@beta.local' })).toBe(true);
-    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'eve@gmail.com' })).toBe(false);
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'alice@comparetiger.com', emailVerified: true })).toBe(true);
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'bob@beta.local', emailVerified: true })).toBe(true);
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'eve@gmail.com', emailVerified: true })).toBe(false);
   });
 
   it('email suffix match is case-insensitive', async () => {
     process.env.FREE_PREMIUM_TESTING_EMAIL_SUFFIXES = '@CompareTiger.com';
     const { isFreePremiumTestingAccount } = await freshEntitlements();
-    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'Alice@COMPARETIGER.COM' })).toBe(true);
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'Alice@COMPARETIGER.COM', emailVerified: true })).toBe(true);
+  });
+
+  it('unverified email never matches the suffix allowlist', async () => {
+    process.env.FREE_PREMIUM_TESTING_EMAIL_SUFFIXES = '@comparetiger.com';
+    const { isFreePremiumTestingAccount } = await freshEntitlements();
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'fake@comparetiger.com', emailVerified: false })).toBe(false);
+    expect(isFreePremiumTestingAccount({ uid: 'x', email: 'fake@comparetiger.com' })).toBe(false);
   });
 
   it('empty env vars + unknown uid → isPremium=false', async () => {

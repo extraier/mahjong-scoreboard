@@ -29,6 +29,7 @@
  * A numeric value is a finite remaining count.
  */
 
+import { createHash } from 'node:crypto';
 import { getFirebase } from '../firebase.js';
 import { config } from '../config.js';
 import { log } from '../log.js';
@@ -37,6 +38,8 @@ import type { Entitlements, Subscription } from '../types.js';
 export interface UserContextLike {
   uid: string;
   email?: string | null;
+  /** Firebase `email_verified`. The email-suffix allowlist needs it true. */
+  emailVerified?: boolean | null;
 }
 
 /**
@@ -67,7 +70,9 @@ export interface EntitlementDoc {
  */
 export function isFreePremiumTestingAccount(ctx: UserContextLike): boolean {
   if (config.freePremium.testingUids.includes(ctx.uid)) return true;
-  if (ctx.email) {
+  // Email/password sign-up accepts any address, so an unverified
+  // "anyone@<allowlisted-domain>" must not get free premium.
+  if (ctx.email && ctx.emailVerified === true) {
     for (const suffix of config.freePremium.testingEmailSuffixes) {
       if (ctx.email.toLowerCase().endsWith(suffix.toLowerCase())) return true;
     }
@@ -259,4 +264,38 @@ export async function grantEntitlement(opts: {
 
   await firestore.collection('entitlements').doc(opts.uid).set(payload, { merge: true });
   log.info('entitlements.granted', { uid: opts.uid, productId: opts.productId, lifetime: opts.lifetime });
+}
+
+/**
+ * Bind a Play purchase token to the first account that redeems it.
+ *
+ * Without this, one paid receipt could be replayed from any number of
+ * accounts: Play verification only proves the token is a real purchase,
+ * not that it belongs to the caller. Tokens are stored hashed in
+ * `purchase_tokens/{sha256}` (server-only; rules deny all client access).
+ *
+ * Returns 'ok' when the token is new or already bound to this uid
+ * (re-verify after reinstall stays idempotent), 'taken' otherwise.
+ */
+export async function claimPurchaseToken(
+  uid: string,
+  purchaseToken: string,
+  productId: string,
+): Promise<'ok' | 'taken'> {
+  const { firestore } = getFirebase();
+  const id = createHash('sha256').update(purchaseToken).digest('hex');
+  const ref = firestore.collection('purchase_tokens').doc(id);
+  return firestore.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (snap.exists) {
+      const owner = (snap.data() as { uid?: string } | undefined)?.uid;
+      if (owner && owner !== uid) {
+        log.warn('entitlements.token_reuse', { uid, owner, productId });
+        return 'taken' as const;
+      }
+      return 'ok' as const;
+    }
+    tx.set(ref, { uid, productId, claimedAt: new Date().toISOString() });
+    return 'ok' as const;
+  });
 }
