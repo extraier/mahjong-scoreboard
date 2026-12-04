@@ -226,17 +226,12 @@ policy because it registers a persistent service. The exact error:
 
 Workarounds in priority order:
 
-1. **zshrc fallback** (recommended for individual dev machines): add the
-   idempotent launcher to `~/.zshrc`. The launcher detects an already-
-   running instance via `/tmp/local_vision.pid` and skips re-start. Runs
-   the next time the user opens Terminal or sources their shell profile.
-
-   ```zsh
-   # Already added to ~/.zshrc (idempotent; preserves existing PID)
-   [ -x ~/mahjong-scoreboard/server/scripts/start-local-vision.sh ] && \
-     [ ! -f /tmp/local_vision.pid ] && \
-     ~/mahjong-scoreboard/server/scripts/start-local-vision.sh > /dev/null 2>&1 &
-   ```
+1. ~~zshrc fallback~~ **Removed 4 Dec 2026.** The `~/.zshrc` launcher
+   started an unconfigured copy (no `LOCAL_VISION_MODEL_DIR`) whenever
+   `/tmp/local_vision.pid` was missing. On 1 Dec 2026 that copy took port
+   8789, the launchd job could not bind, and every photo returned HTTP 500.
+   Remove that line from `~/.zshrc`; `start-local-vision.sh` now restarts
+   the launchd job when it is installed.
 
 2. **Open Terminal.app directly**: `launchctl bootstrap` from a non-Hermes
    shell (regular macOS Terminal) bypasses the gate because it's the

@@ -10,12 +10,38 @@
 # Once running, Node's localVision provider talks to it via HTTP —
 # warm latency 250-350ms vs 6s for cold spawn.
 #
-# For production, run via launchd (~/Library/LaunchAgents/local.vision.plist)
-# so the server auto-starts at boot and restarts on crash.
+# Production runs via launchd (~/Library/LaunchAgents/com.comparetiger.local-vision.plist),
+# which auto-starts at boot and restarts on crash. When that job is installed
+# this script just restarts it. Do not call this script from ~/.zshrc.
 
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")"/.. && pwd)"
 cd "$HERE"
+
+# Production runs under launchd (com.comparetiger.local-vision), which sets
+# the model dir and detector. If that job is installed, restart it instead
+# of starting a second, unconfigured copy: on 1 Dec 2026 a copy started by
+# this script grabbed port 8789 without LOCAL_VISION_MODEL_DIR, the launchd
+# job then failed to bind, and every photo returned HTTP 500 for 3 days.
+LAUNCHD_LABEL="com.comparetiger.local-vision"
+if [[ -z "${FORCE_NOHUP:-}" ]] && launchctl print "gui/$(id -u)/$LAUNCHD_LABEL" >/dev/null 2>&1; then
+  echo "launchd job $LAUNCHD_LABEL is installed; restarting it (set FORCE_NOHUP=1 for a dev copy)"
+  if [[ -f "${PID_FILE:-/tmp/local_vision.pid}" ]]; then
+    OLD="$(cat "${PID_FILE:-/tmp/local_vision.pid}" 2>/dev/null || true)"
+    [[ -n "$OLD" ]] && kill "$OLD" 2>/dev/null || true
+    rm -f "${PID_FILE:-/tmp/local_vision.pid}"
+  fi
+  launchctl kickstart -k "gui/$(id -u)/$LAUNCHD_LABEL"
+  exit 0
+fi
+
+# Same model and detector as the launchd plist, so a dev copy behaves like production.
+export LOCAL_VISION_MODEL_DIR="${LOCAL_VISION_MODEL_DIR:-$HOME/mahjong-scoreboard/models/mahjong-vision-finetuned-v5}"
+export LOCAL_VISION_DETECTOR="${LOCAL_VISION_DETECTOR:-ensemble}"
+if [[ ! -d "$LOCAL_VISION_MODEL_DIR" ]]; then
+  echo "ERROR: model dir not found: $LOCAL_VISION_MODEL_DIR" >&2
+  exit 1
+fi
 
 PYTHON_BIN="${PYTHON_BIN:-$HERE/.mlvenv/bin/python}"
 PORT="${PORT:-8789}"

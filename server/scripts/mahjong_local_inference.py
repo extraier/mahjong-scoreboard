@@ -27,7 +27,7 @@ import torch
 from PIL import Image
 from transformers import ViTImageProcessor, ViTForImageClassification
 
-MODEL_DIR = Path(os.environ.get('LOCAL_VISION_MODEL_DIR', '/Users/roger/mahjong-scoreboard/models/mahjong-vision-krmin/vision_transformer_local'))
+MODEL_DIR = Path(os.environ.get('LOCAL_VISION_MODEL_DIR', '/Users/roger/mahjong-scoreboard/models/mahjong-vision-finetuned-v5'))
 
 # Riichi notation (model output) -> our 麻雀 notation (W/T/S/F/H)
 RIICHI_TO_OURS = {}

@@ -30,11 +30,13 @@
     <true/>
 
     <!-- Restart on any non-zero exit; throttle so we don't tight-loop. -->
+    <!-- Restart whenever it exits (e.g. port 8789 briefly taken), at most
+         every ThrottleInterval seconds. The old KeepAlive dict holding only
+         ThrottleInterval never restarted the job. -->
     <key>KeepAlive</key>
-    <dict>
-        <key>ThrottleInterval</key>
-        <integer>10</integer>
-    </dict>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>10</integer>
 
     <!-- ProcessType = Interactive so the server can use MPS (Metal) without
          being throttled by App Nap during a /health heartbeat. -->
