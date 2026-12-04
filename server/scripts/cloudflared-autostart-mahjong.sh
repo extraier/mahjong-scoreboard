@@ -106,8 +106,10 @@ log "Starting cloudflared tunnel run ${TUNNEL_NAME}"
 # prints help and exits 0, which looks like a config bug but is silently nothing.
 #
 # macOS has no `setsid`. `nohup ... &` plus `disown` is the equivalent
-# detach; the launchd watchdog is the real supervisor, so a mildly
-# attached child is acceptable here.
+# detach. That is NOT enough under launchd: when this interval job exits,
+# launchd kills its whole process group, so the tunnel died ~2 s after
+# every start (4 Dec 2026, after a reboot). The LaunchAgent
+# com.comparetiger.mahjong-cloudflared must set AbandonProcessGroup = true.
 nohup "$CFD" --no-autoupdate --metrics "localhost:${METRICS_PORT}" --config "$CFG" tunnel run "$TUNNEL_NAME" \
   >> "$LOG" 2>&1 < /dev/null &
 CFPID=$!
