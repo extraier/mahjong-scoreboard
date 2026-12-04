@@ -60,12 +60,13 @@
             <string>1</string>
             <key>OLLAMA_KEEP_ALIVE</key>
             <string>0</string>
-            <!-- 2026-09-19: v1 (mahjong-vision-finetuned) is the production model.
-                 v2 and v3 fine-tunes exist but caused catastrophic forgetting on
-                 unseen classes. Stay on v1 until we have 50+ real-photo crops per
-                 class, or freeze most layers + only train head. -->
+            <!-- Production model and detector as installed on the Mac mini
+                 (checked 4 Dec 2026). The old v1 dir models/mahjong-vision-finetuned
+                 is no longer on disk. -->
             <key>LOCAL_VISION_MODEL_DIR</key>
-            <string>/Users/roger/mahjong-scoreboard/models/mahjong-vision-finetuned</string>
+            <string>/Users/roger/mahjong-scoreboard/models/mahjong-vision-finetuned-v5</string>
+            <key>LOCAL_VISION_DETECTOR</key>
+            <string>ensemble</string>
         </dict>
 
     <!-- Limit ResidentSetSize so a memory leak doesn't OOM the Mac mini. -->
