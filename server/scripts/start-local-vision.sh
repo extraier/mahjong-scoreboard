@@ -20,9 +20,9 @@ cd "$HERE"
 
 # Production runs under launchd (com.comparetiger.local-vision), which sets
 # the model dir and detector. If that job is installed, restart it instead
-# of starting a second, unconfigured copy: on 1 Dec 2026 a copy started by
-# this script grabbed port 8789 without LOCAL_VISION_MODEL_DIR, the launchd
-# job then failed to bind, and every photo returned HTTP 500 for 3 days.
+# of starting a second, unconfigured copy: on 1 Dec 2026 a one-off manual
+# run of this script grabbed port 8789 without LOCAL_VISION_MODEL_DIR, the
+# launchd job then failed to bind, and every photo returned HTTP 500 for 3 days.
 LAUNCHD_LABEL="com.comparetiger.local-vision"
 if [[ -z "${FORCE_NOHUP:-}" ]] && launchctl print "gui/$(id -u)/$LAUNCHD_LABEL" >/dev/null 2>&1; then
   echo "launchd job $LAUNCHD_LABEL is installed; restarting it (set FORCE_NOHUP=1 for a dev copy)"

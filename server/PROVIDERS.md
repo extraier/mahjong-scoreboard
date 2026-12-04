@@ -226,12 +226,12 @@ policy because it registers a persistent service. The exact error:
 
 Workarounds in priority order:
 
-1. ~~zshrc fallback~~ **Removed 4 Dec 2026.** The `~/.zshrc` launcher
-   started an unconfigured copy (no `LOCAL_VISION_MODEL_DIR`) whenever
-   `/tmp/local_vision.pid` was missing. On 1 Dec 2026 that copy took port
-   8789, the launchd job could not bind, and every photo returned HTTP 500.
-   Remove that line from `~/.zshrc`; `start-local-vision.sh` now restarts
-   the launchd job when it is installed.
+1. ~~zshrc fallback~~ **Removed 4 Dec 2026.** Use the launchd job only.
+   On 1 Dec 2026 a one-off manual run of `start-local-vision.sh` started a
+   copy without `LOCAL_VISION_MODEL_DIR`; it took port 8789, the launchd
+   job could not bind, and every photo returned HTTP 500 until 4 Dec.
+   `start-local-vision.sh` now restarts the launchd job when it is
+   installed, so running it (by hand or from a shell profile) is safe.
 
 2. **Open Terminal.app directly**: `launchctl bootstrap` from a non-Hermes
    shell (regular macOS Terminal) bypasses the gate because it's the
